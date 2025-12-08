@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.env
+.venv/
+
+# Data (On ne versionne pas les données lourdes)
+data/
+*.mp4
+*.avi
+*.npy
+*.npz
+
+# IDE
+.vscode/
+.idea/
