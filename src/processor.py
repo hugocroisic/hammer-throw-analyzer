@@ -8,6 +8,18 @@ def calculate_distance(p1, p2):
         return 0
     return math.sqrt((p1[0] - p2[0])**2 + (p1[1] - p2[1])**2)
 
+def calculate_acceleration(speeds):
+    """Calcule l'accélération (la variation de la vitesse)."""
+    # L'accélération est la différence entre la vitesse actuelle et la précédente
+    if not speeds:
+        return []
+    
+    # np.diff calcule [v2-v1, v3-v2, ...]
+    acc = np.diff(speeds)
+    
+    # On rajoute un 0 au début pour garder la même taille de liste que les vitesses
+    return np.concatenate(([0], acc))
+
 def smooth_data(data, window_size=5):
     """Applique une moyenne mobile pour lisser la courbe."""
     if len(data) < window_size:
