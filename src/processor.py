@@ -67,3 +67,21 @@ def analyze_phases(smoothed_speeds, frame_indices, fps, distance=10, height=0.02
         analysis["stats"]["durations"] = durations
 
     return analysis
+
+def calculate_power(smoothed_speeds, accelerations):
+    """
+    Calcule un indice de puissance relative (P = Vitesse * Accélération).
+    On utilise des valeurs absolues pour l'accélération car on veut la magnitude de la force déployée.
+    """
+    # On s'assure que les deux tableaux ont la même taille
+    min_len = min(len(smoothed_speeds), len(accelerations))
+    speeds = np.array(smoothed_speeds[:min_len])
+    accels = np.array(accelerations[:min_len])
+    
+    # Puissance = Vitesse * Accélération
+    power = speeds * accels
+    
+    # Pour l'affichage, on peut filtrer les valeurs négatives si on veut seulement la "poussée"
+    # power = np.where(power < 0, 0, power) 
+    
+    return power.tolist()
