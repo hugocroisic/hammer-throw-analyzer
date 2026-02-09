@@ -1,0 +1,4 @@
+gap_max_frames: 10
+visibility_threshold: 0.5
+butterworth_order: 2
+butterworth_cutoff_hz: ...

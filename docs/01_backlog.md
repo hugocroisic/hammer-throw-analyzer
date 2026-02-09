@@ -26,6 +26,10 @@ AC: test sur trajectoire synthétique circulaire → vitesse quasi constante
 
 US-S1-05 — Smoke test MediaPipe vidéo → pose_raw.npz
 
-Script qui lit une vidéo, sort keypoints + visibility + timestamps
+un script tourne : python -m hammer_analytics extract_pose --video <path> --out pose_raw.npz --fps 240
 
-AC: fichier .npz généré + log “N frames traitées” + pas de crash
+le fichier NPZ contient fps, width, height, t, kp_names (33), xy_px (N,33,2), vis (N,33)
+
+N > 0 et aucune shape incohérente
+
+un log affiche : nb frames traitées, fps utilisé, durée

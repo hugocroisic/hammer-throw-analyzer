@@ -50,4 +50,6 @@ Un coach (parfois l'athlète est son propre coach) doit pouvoir analyser le lanc
 
 ## Livrable Sprint 1
 
-"CLI qui génère courbes nettoyées + exports (PNG/CSV) à partir d’une série, et un script de preuve qui extrait une pose brute depuis une vidéo (pose_raw.npz)."
+- Script 1 (smoke test) : vidéo → pose_raw.npz (xy en px, vis)
+
+- CLI analyze : pose_raw.npz → courbes nettoyées + exports (PNG/CSV)
