@@ -1,0 +1,45 @@
+# --- Python bytecode / caches ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Virtual environments ---
+.venv/
+.venv_*/
+venv/
+ENV/
+env/
+
+# --- Packaging / build ---
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Logs ---
+*.log
+
+# --- Project data (keep raw_videos & models, ignore exports) ---
+data/exports/
+*.npz
+*.npy
+
+# Images/CSVs as outputs
+*.csv
+*.png
+
+# --- Coverage ---
+.coverage
+htmlcov/
+coverage.xml

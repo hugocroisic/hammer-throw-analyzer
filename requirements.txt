@@ -1,0 +1,7 @@
+numpy
+opencv-python
+mediapipe
+scipy
+matplotlib
+pytest
+pytest-cov

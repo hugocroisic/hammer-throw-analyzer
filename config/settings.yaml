@@ -1,4 +1,5 @@
+wrist_r_idx: 16 
+visibility_threshold: 0.3
 gap_max_frames: 10
-visibility_threshold: 0.5
 butterworth_order: 2
-butterworth_cutoff_hz: ...
+butterworth_cutoff_hz: 6.0 
