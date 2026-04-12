@@ -15,6 +15,11 @@ venv/
 ENV/
 env/
 
+# --- Security / Secrets ---
+.env
+.env.*
+*.pem
+
 # --- Packaging / build ---
 build/
 dist/
@@ -30,12 +35,19 @@ Thumbs.db
 # --- Logs ---
 *.log
 
-# --- Project data (keep raw_videos & models, ignore exports) ---
+# --- Large Media & ML Models (Safety Net) ---
+*.mp4
+*.mov
+*.avi
+*.pt
+*.pth
+*.onnx
+*.h5
+
+# --- Project data ---
 data/exports/
 *.npz
 *.npy
-
-# Images/CSVs as outputs
 *.csv
 *.png
 
@@ -44,5 +56,6 @@ data/exports/
 htmlcov/
 coverage.xml
 
+# --- Folders to ignore entirely ---
 data/models/
 data/raw_videos/
