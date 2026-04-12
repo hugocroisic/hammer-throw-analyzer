@@ -43,3 +43,6 @@ data/exports/
 .coverage
 htmlcov/
 coverage.xml
+
+data/models/
+data/raw_videos/
