@@ -1,55 +1,72 @@
 # HammerAnalytics — Project Charter (v1.0)
 
 ## Vision
+Permettre à un coach (ou à l’athlète en auto-coaching) d'extraire et de visualiser rapidement des indicateurs biomécaniques proxy du lancer de marteau à partir d’une simple vidéo smartphone. L'analyse doit être réalisée en moins de **5 minutes**, sans matériel spécialisé, pour transformer une capture brute en aide à la décision technique.
 
-Un coach (parfois l'athlète est son propre coach) doit pouvoir analyser le lancer d'un de ses athlète en moins de 5 min à partir d'une simple vidéo filmée avec un smartphone. 
+---
 
-## Objectifs v1.0 (mesurables)
+## Objectifs v1.0 (Mesurables)
 
-- O1: Extraire des métriques physiques (évolution de la distance épaule-poignet sur la chaine droite durant le lancer, vitesse tangentielle au niveau du poignet, différentiel hanche épaule) de la vidéo dans un fichier csv (exporte séries temporelles à dt = 1/fps, en px)
-- O2: Permettre au coach de découper le jet en moins de 2 min à partir de la vidéo
-- O3: Afficher des graphiques ainsi que les KPIs
+* **O1 — Extraction & Export (Séries Temporelles)** :
+    * Générer un fichier `pose_raw.npz` depuis une vidéo, incluant : `fps`, `t`, `kp_names`, `xy_px` (N,33,2), `vis` (N,33), `frame_idx`, `width/height`.
+    * Produire un **CSV** et un **PNG** pour au moins un landmark (poignet droit par défaut) incluant les données brutes (*raw*), nettoyées (*clean*) et la vitesse tangentielle (`speed_px_s`).
 
-## Périmètre IN v1.0
+* **O2 — Qualité & Robustesse du Signal** :
+    * Gérer les occlusions via interpolation **spline** (pour les gaps ≤ 10 frames).
+    * Réduire le bruit (jitter) via un filtre **Butterworth low-pass** (`filtfilt`).
+    * Fournir des indicateurs de santé du signal : `nan_ratio_raw`, `max_gap_raw`, `nan_ratio_clean`.
 
-- Calculs proxy : vitesse / rayon / x-factor 2D
-- Formats vidéo + import + FPS forcé
-- Reconstruction (splines) + filtre (Butterworth)
-- Dash : vidéo + overlay + graphes synchronisés
-- Export : PNG + CSV + JSON
-- Tagging manuel + raccourcis + export events JSON
-- Calibration optionnelle
+* **O3 — Pipeline Reproductible & Qualité Code** :
+    * Environnement stable sous **Python 3.11**.
+    * Mise en place de tests automatisés (Unitaires, Intégration, E2E local).
+    * Intégration Continue (CI) active pour le linting, le formatage et les tests sur chaque PR/Push.
 
-## Hors périmètre (v1.0)
+---
 
-- Analyse automatique des phases (détection auto T1/T2…)
-- Tracking réel de la boule
-- 3D / multi-cam / recalage caméra
+## Périmètre du Projet
 
-## Hypothèses (techniques + usage)
+### ✅ IN (Livré en v1.0)
+* **Moteur d'inférence** : Import vidéo (OpenCV) et extraction de pose via **MediaPipe Tasks**.
+* **Gestion Vidéo** : Forçage manuel du FPS avec système d'avertissement.
+* **Contrat de donnée** : Standardisation du fichier `pose_raw.npz`.
+* **Traitement du signal** : Masquage par visibilité, interpolation et filtrage fréquentiel.
+* **Reporting** : Exports CSV, graphiques PNG (wrist) et logs de qualité du signal.
+* **Outillage** : Pre-commit, Ruff (lint/format), documentation technique (README).
 
-- Caméra monocam, athlète entier visible, distance suffisante, stable (Angle recommandé : 3/4 entre face et profil, côté bras droit (≈ 30–60°))
-- Conditions lumière “normales”
-- Coach accepte de tagger manuellement
+### ❌ HORS PÉRIMÈTRE (Visions futures)
+* Détection automatique des phases techniques (T1, T2, etc.).
+* Tracking spécifique de l'engin (la boule).
+* Analyse 3D / Multi-caméras / Calibration caméra avancée.
+* Interface Graphique (GUI PySide6) — *Prévue pour le Sprint 3*.
 
-## Risques (Top 3) + mitigation
+---
 
-1) Risque: Occlusion
-   - Mitigation: spline sur gaps ≤ 10 frames + flag qualité + fallback dernier point valide
-2) Risque: Calibration imprécise
-   - Mitigation: mode “px only” si pas de calibration + message “calibration locale”
-3) Risque: Analyse lente
-   - Mitigation: cache pose_raw.npz + worker thread + bar progress
+## Hypothèses & Contraintes
+* **Prise de vue** : Caméra monocam, athlète entièrement visible, support stable et lumière normale.
+* **Nature des données** : En v1.0, les métriques sont des **proxys 2D exprimés en pixels**.
 
-## Définition du succès (acceptation globale)
+---
 
-- Robustesse signal (pas de trous de plus de 10 frames)
-- Cohérence du signal : pas de NaN, pas de spikes non-physiques après filtrage, continuité respectée (contrôle via ratio P99(|a|)/P50(|a|) sur l’accélération estimée.).
-- UI fluide (pas de freeze)
-- Workflow complet inférieur à 5 min
+## Risques & Mitigations
 
-## Livrable Sprint 1
+| Risque | Impact | Stratégie de Mitigation |
+| :--- | :--- | :--- |
+| **Occlusions (corps caché)** | Moyen | Interpolation spline si < 10 frames + métriques de qualité avec warnings. |
+| **Incohérence FPS** | Élevé | Utilisation du FPS vidéo par défaut avec option d'override manuel + logs de contrôle. |
+| **Lenteur d'analyse** | Moyen | Mise en cache du fichier `pose_raw.npz` et limitation via `--max-frames` pour les tests. |
 
-- Script 1 (smoke test) : vidéo → pose_raw.npz (xy en px, vis)
+---
 
-- CLI analyze : pose_raw.npz → courbes nettoyées + exports (PNG/CSV)
+## Définition du Succès (Critères d'Acceptation)
+1.  **Validation Technique** : La suite `pytest` passe avec succès (minimum 8 tests).
+2.  **Intégrité des Données** : `extract_pose` produit un fichier `.npz` structurellement conforme.
+3.  **Qualité Signal** : `process_pose` génère un CSV/PNG sans NaN (si le gap initial est inférieur au seuil maximum).
+4.  **Standard de Code** : Rapport `ruff` et `pre-commit` au vert.
+5.  **Documentation** : Le `README` permet une installation et une exécution complète du pipeline sans intervention externe.
+
+---
+
+## État de la Release
+* **Version actuelle** : v0.1.0
+* **Statut** : Fin de Sprint 1
+* **Livrable principal** : Pipeline CLI (Vidéo -> Pose -> Analyse -> Export)
