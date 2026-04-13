@@ -3,6 +3,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
+from src.core.landmarks import BLAZEPOSE_NAMES
 from src.vision.pose_detector import PoseDetector
 
 MODEL_PATH = Path("data/models/pose_landmarker_lite.task")
@@ -18,6 +19,9 @@ def test_pose_detector_infer_smoke():
     assert IMG_PATH.exists(), "Image de test manquante: data/raw_videos/bigot.jpg"
 
     detector = PoseDetector(model_path=str(MODEL_PATH))
+
+    assert len(detector.kp_names) == 33
+    assert detector.kp_names == BLAZEPOSE_NAMES
 
     img = cv2.imread(str(IMG_PATH))
     assert img is not None, "cv2.imread a échoué (chemin/format image?)"

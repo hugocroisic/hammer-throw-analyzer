@@ -1,5 +1,12 @@
 import numpy as np
-from src.core.signal_proc import butter_lowpass_filtfilt_1d, fill_gaps_spline_1d
+from src.core.landmarks import LEFT_HIP, RIGHT_WRIST
+from src.core.signal_proc import (
+    butter_lowpass_filtfilt_1d,
+    clean_all_landmarks,
+    clean_landmark_xy,
+    fill_gaps_spline_1d,
+    mask_low_visibility,
+)
 
 
 def test_fill_gaps_spline_fills_small_gap_only():
@@ -61,3 +68,61 @@ def test_butter_lowpass_preserves_nans_and_filters_segments():
     # segments valides doivent rester finis
     assert np.isfinite(y[:50]).all()
     assert np.isfinite(y[60:]).all()
+
+
+def test_mask_low_visibility():
+    arr = np.array([10.0, 20.0, 30.0], dtype=np.float32)
+    vis = np.array([0.9, 0.2, 0.5], dtype=np.float32)
+
+    out = mask_low_visibility(arr, vis, thr=0.4)
+
+    assert out[0] == 10.0
+    assert np.isnan(out[1])  # Visibilité sous 0.4
+    assert out[2] == 30.0
+
+
+def test_clean_landmark_xy():
+    # Création de données mockées : 20 frames, 33 landmarks, coordonnées X/Y (N, 33, 2)
+    xy_px = np.ones((20, 33, 2), dtype=np.float32) * 100.0
+    vis = np.ones((20, 33), dtype=np.float32)
+
+    # On simule une perte de visibilité (gap) de 3 frames sur le landmark 16
+    vis[5:8, 16] = 0.1
+
+    config = {"fps": 30.0, "vis_thr": 0.3, "gap_max": 10, "cutoff_hz": 6.0, "order": 2}
+
+    x_clean, y_clean, quality = clean_landmark_xy(xy_px, vis, idx=16, config=config)
+
+    # Vérification des formes
+    assert x_clean.shape == (20,)
+    assert y_clean.shape == (20,)
+
+    # Le trou de 3 frames aurait dû être géré par l'interpolation spline car 3 <= gap_max (10)
+    assert not np.isnan(x_clean).any()
+
+    # Vérification des métriques de qualité
+    assert quality["max_gap_raw"] == 3
+    assert quality["nan_ratio_raw"] == 3 / 20
+    assert quality["nan_ratio_clean"] == 0.0
+
+
+def test_clean_all_landmarks():
+    # Mock data: 20 frames, 33 landmarks
+    xy_px = np.ones((20, 33, 2), dtype=np.float32) * 100.0
+    vis = np.ones((20, 33), dtype=np.float32)
+
+    config = {"fps": 30.0, "vis_thr": 0.3, "gap_max": 10, "cutoff_hz": 6.0, "order": 2}
+
+    indices = [RIGHT_WRIST, LEFT_HIP]
+
+    result_dict = clean_all_landmarks(xy_px, vis, indices, config)
+
+    # Vérification de la présence des clés
+    assert "RIGHT_WRIST_x" in result_dict
+    assert "RIGHT_WRIST_y" in result_dict
+    assert "LEFT_HIP_x" in result_dict
+    assert "LEFT_HIP_y" in result_dict
+
+    # Vérification des dimensions
+    assert result_dict["RIGHT_WRIST_x"].shape == (20,)
+    assert result_dict["LEFT_HIP_y"].shape == (20,)
