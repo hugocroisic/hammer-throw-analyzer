@@ -31,4 +31,4 @@ jobs:
 
       - name: Pytest (unit)
         run: |
-          python -m pytest -q
+          python -m pytest -m "not integration" -q
