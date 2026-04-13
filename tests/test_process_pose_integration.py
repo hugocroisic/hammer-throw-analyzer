@@ -3,7 +3,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 from src.core import process_pose as process_pose_mod
-from src.core.landmarks import RIGHT_WRIST  # <-- NOUVEAU
 from src.vision import extract_pose as extract_pose_mod
 
 VIDEO_PATH = Path("data/raw_videos/input3.mp4")
@@ -14,7 +13,7 @@ def _ready_assets() -> bool:
     return VIDEO_PATH.exists() and MODEL_PATH.exists() and MODEL_PATH.stat().st_size > 1_000_000
 
 
-@pytest.mark.integration  # <-- NOUVEAU (Epic S2-E1)
+@pytest.mark.integration
 @pytest.mark.skipif(not _ready_assets(), reason="Missing video or model for integration test")
 def test_process_pose_end_to_end(tmp_path, monkeypatch):
     out_npz = tmp_path / "pose_raw_test.npz"
@@ -53,8 +52,6 @@ def test_process_pose_end_to_end(tmp_path, monkeypatch):
             str(out_npz),
             "--out-dir",
             str(out_dir),
-            "--wrist-idx",
-            str(RIGHT_WRIST),  # <-- NOUVEAU (Remplace "16")
             "--vis-thr",
             "0.3",
             "--gap-max",
@@ -68,12 +65,15 @@ def test_process_pose_end_to_end(tmp_path, monkeypatch):
     rc2 = process_pose_mod.main()
     assert rc2 == 0
 
-    csv_path = out_dir / "wrist_series.csv"
-    png_path = out_dir / "wrist_clean.png"
+    # 3) Vérification des nouveaux fichiers de l'Epic S2-C
+    csv_path = out_dir / "analysis.csv"
+    png_path = out_dir / "analysis.png"
     assert csv_path.exists()
     assert png_path.exists()
 
+    # CSV has header + data rows
     a = np.genfromtxt(str(csv_path), delimiter=",", names=True)
     assert a.shape[0] > 0
-    for col in ["t_s", "x_raw_px", "y_raw_px", "x_clean_px", "y_clean_px", "speed_px_s", "vis"]:
+    # check new required columns exist
+    for col in ["t_s", "radius_px", "speed_px_s", "x_factor_deg"]:
         assert col in a.dtype.names
