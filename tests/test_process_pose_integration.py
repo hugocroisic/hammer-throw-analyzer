@@ -52,14 +52,10 @@ def test_process_pose_end_to_end(tmp_path, monkeypatch):
             str(out_npz),
             "--out-dir",
             str(out_dir),
-            "--vis-thr",
-            "0.3",
-            "--gap-max",
-            "10",
-            "--cutoff-hz",
-            "6.0",
-            "--order",
-            "2",
+            "--preset",
+            "fast",
+            "--config",
+            "config/settings.yaml",
         ],
     )
     rc2 = process_pose_mod.main()

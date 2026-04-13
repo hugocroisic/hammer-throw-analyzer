@@ -6,16 +6,23 @@ import numpy as np
 from src.core.landmarks import LEFT_HIP, LEFT_SHOULDER, RIGHT_HIP, RIGHT_SHOULDER, RIGHT_WRIST
 from src.core.physics import calc_distance_1d, calc_speed_1d, calc_x_factor  # <-- NOUVEAU
 from src.core.signal_proc import clean_all_landmarks
+from src.utils.config_loader import load_preset
 
 
 def build_argparser():
     p = argparse.ArgumentParser(prog="process_pose")
     p.add_argument("--in", dest="inp", required=True, help="Input pose_raw.npz")
     p.add_argument("--out-dir", default="data/exports", help="Output folder")
-    p.add_argument("--vis-thr", type=float, default=0.3, help="Visibility threshold")
-    p.add_argument("--gap-max", type=int, default=10, help="Max gap (frames) filled by spline")
-    p.add_argument("--cutoff-hz", type=float, default=6.0, help="Butterworth cutoff (Hz)")
-    p.add_argument("--order", type=int, default=2, help="Butterworth order")
+    p.add_argument(
+        "--preset",
+        type=str,
+        choices=["fast", "robust"],
+        default="fast",
+        help="Choix du preset de filtrage YAML",
+    )
+    p.add_argument(
+        "--config", type=str, default="config/settings.yaml", help="Chemin vers le fichier YAML"
+    )
     return p
 
 
@@ -32,14 +39,11 @@ def main():
     xy_px = d["xy_px"].astype(np.float32)  # (N,33,2)
     vis = d["vis"].astype(np.float32)  # (N,33)
 
-    # 1) Configuration
-    config = {
-        "fps": fps,
-        "vis_thr": args.vis_thr,
-        "gap_max": args.gap_max,
-        "cutoff_hz": args.cutoff_hz,
-        "order": args.order,
-    }
+    # 1) Configuration via YAML
+    config = load_preset(args.config, args.preset)
+    config["fps"] = fps  # On injecte le FPS dynamiquement
+
+    print(f"[process_pose] Utilisation du preset '{args.preset}' : {config}")
 
     # Les points vitaux
     target_indices = [RIGHT_WRIST, RIGHT_SHOULDER, LEFT_SHOULDER, RIGHT_HIP, LEFT_HIP]
