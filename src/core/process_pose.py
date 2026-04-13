@@ -3,6 +3,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from src.core.landmarks import RIGHT_WRIST
 from src.core.signal_proc import butter_lowpass_filtfilt_1d, fill_gaps_spline_1d
 
 
@@ -10,7 +11,9 @@ def build_argparser():
     p = argparse.ArgumentParser(prog="process_pose")
     p.add_argument("--in", dest="inp", required=True, help="Input pose_raw.npz")
     p.add_argument("--out-dir", default="data/exports", help="Output folder")
-    p.add_argument("--wrist-idx", type=int, default=16, help="Landmark index for right wrist")
+    p.add_argument(
+        "--wrist-idx", type=int, default=RIGHT_WRIST, help="Landmark index for right wrist"
+    )
     p.add_argument("--vis-thr", type=float, default=0.3, help="Visibility threshold")
     p.add_argument("--gap-max", type=int, default=10, help="Max gap (frames) filled by spline")
     p.add_argument("--cutoff-hz", type=float, default=6.0, help="Butterworth cutoff (Hz)")

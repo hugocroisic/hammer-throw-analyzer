@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import cv2
 import mediapipe as mp
 import numpy as np
+from src.core.landmarks import BLAZEPOSE_NAMES
 
 
 @dataclass
@@ -48,7 +49,7 @@ class PoseDetector:
         )
         self.landmarker = PoseLandmarker.create_from_options(options)
 
-        self.kp_names = [f"LANDMARK_{i}" for i in range(33)]
+        self.kp_names = BLAZEPOSE_NAMES
 
     def infer(self, frame_bgr, timestamp_ms: int) -> PoseResult:
         if frame_bgr is None or frame_bgr.size == 0:
