@@ -39,19 +39,24 @@ def calc_x_factor(
     hip_r_x: np.ndarray,
     hip_r_y: np.ndarray,
 ) -> np.ndarray:
-    """Permet de calculer le X-Factor (différentiel de torsion hanches - épaules).
+    """Permet de calculer le X-Factor (différentiel de torsion hanches - épaules)."""
+    # 1. Calcul des vecteurs
+    dx_s = shoulder_r_x - shoulder_l_x
+    dy_s = shoulder_r_y - shoulder_l_y
 
-    Vecteur épaule : épaule gauche -> épaule droite
-    Vecteur hanche : hanche gauche -> hanche droite
-    """
-    angle_shoulders = calc_vector_angle_deg(shoulder_l_x, shoulder_l_y, shoulder_r_x, shoulder_r_y)
-    angle_hips = calc_vector_angle_deg(hip_l_x, hip_l_y, hip_r_x, hip_r_y)
+    dx_h = hip_r_x - hip_l_x
+    dy_h = hip_r_y - hip_l_y
 
-    # Différence d'angle
-    diff = angle_hips - angle_shoulders
+    # 2. atan2 donne des radians strictement dans [-pi, pi]
+    angle_s_rad = np.arctan2(dy_s, dx_s)
+    angle_h_rad = np.arctan2(dy_h, dx_h)
 
-    # Normaliser la différence entre -180 et 180 degrés
-    # (pour éviter les sauts bizarres si on passe de 359° à 1°)
-    diff = (diff + 180) % 360 - 180
+    # 3. Différence brute en radians
+    diff_rad = angle_h_rad - angle_s_rad
 
-    return diff.astype(np.float32)
+    # 4. UNWRAP : La magie temporelle !
+    # Corrige les discontinuités de +/- 2*pi pour rendre la courbe parfaitement lisse.
+    diff_rad_unwrapped = np.unwrap(diff_rad)
+
+    # 5. Conversion en degrés pour le coach
+    return np.degrees(diff_rad_unwrapped).astype(np.float32)

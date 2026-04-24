@@ -126,3 +126,51 @@ def test_clean_all_landmarks():
     # Vérification des dimensions
     assert result_dict["RIGHT_WRIST_x"].shape == (20,)
     assert result_dict["LEFT_HIP_y"].shape == (20,)
+
+
+def test_manager_dod_short_segment_no_crash():
+    """DoD: run valid court (ex: 10 points) -> ne crash pas."""
+    from src.core.signal_proc import butter_lowpass_filtfilt_1d
+
+    # Pour un ordre 2, max(len(a), len(b)) vaut 3. Donc padlen = 9.
+    # Un tableau de 8 points ferait crasher filtfilt si non géré.
+    x = np.ones(8, dtype=np.float32)
+    x[4] = 2.0  # Petite variation
+
+    # Ne doit PAS crasher
+    y = butter_lowpass_filtfilt_1d(x, fs=30.0, cutoff_hz=6.0, order=2)
+
+    # Doit renvoyer les données intactes
+    assert np.allclose(y, x)
+    assert np.isfinite(y).all()
+
+
+def test_manager_dod_spline_exact_gap_and_over():
+    """DoD: trou exact gap_max rempli, trou gap_max+1 non rempli."""
+    from src.core.signal_proc import fill_gaps_spline_1d
+
+    x = np.ones(20, dtype=np.float32)
+    x[5:15] = np.nan  # Trou de 10 frames exact
+
+    # Exact gap_max (10) -> Doit être comblé
+    y_exact = fill_gaps_spline_1d(x.copy(), gap_max=10)
+    assert not np.isnan(y_exact).any()
+
+    # gap_max+1 (Si la tolérance n'est que de 9) -> Doit rester NaN
+    y_over = fill_gaps_spline_1d(x.copy(), gap_max=9)
+    assert np.isnan(y_over[5:15]).all()
+
+
+def test_manager_dod_all_nans():
+    """DoD: cas "tout NaN" -> retour stable (pas de crash)."""
+    from src.core.signal_proc import butter_lowpass_filtfilt_1d, fill_gaps_spline_1d
+
+    x = np.full(20, np.nan, dtype=np.float32)
+
+    # La spline doit recracher du NaN tranquillement
+    y = fill_gaps_spline_1d(x, gap_max=10)
+    assert np.isnan(y).all()
+
+    # Butterworth doit recracher du NaN tranquillement
+    z = butter_lowpass_filtfilt_1d(x, fs=30.0, cutoff_hz=6.0, order=2)
+    assert np.isnan(z).all()

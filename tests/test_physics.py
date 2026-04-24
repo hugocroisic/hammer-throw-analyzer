@@ -22,15 +22,28 @@ def test_calc_speed_constant_motion():
     assert np.allclose(v, [10.0, 10.0, 10.0])
 
 
-def test_calc_x_factor():
-    # Simulation 1 : Épaules et hanches parfaitement alignées à l'horizontale
-    slx, sly, srx, sry = np.array([0.0]), np.array([0.0]), np.array([1.0]), np.array([0.0])
-    hlx, hly, hrx, hry = np.array([0.0]), np.array([0.0]), np.array([1.0]), np.array([0.0])
+def test_calc_x_factor_unwrap_no_spikes():
+    """
+    Test synthétique : l'athlète tourne sur lui-même de manière continue.
 
-    assert np.allclose(calc_x_factor(slx, sly, srx, sry, hlx, hly, hrx, hry), [0.0])
+    L'angle relatif passe de 178° à -178° (soit physiquement 182°).
+    Sans unwrap, on aurait un saut visuel à -178°.
+    Avec unwrap, la courbe doit continuer logiquement à 182°.
+    """
+    # Epaules fixes horizontales (angle 0°) sur 2 frames
+    slx, sly = np.array([0.0, 0.0]), np.array([0.0, 0.0])
+    srx, sry = np.array([1.0, 1.0]), np.array([0.0, 0.0])
 
-    # Simulation 2 : Hanches tournées de 90° par rapport aux épaules
-    # Vecteur hanche pointe vers le haut (0,1) au lieu de la droite (1,0)
-    hlx2, hly2, hrx2, hry2 = np.array([0.0]), np.array([0.0]), np.array([0.0]), np.array([1.0])
+    # Hanches qui tournent : Frame 1 = 178°, Frame 2 = -178° (qui est en fait 182°)
+    rad_178 = np.radians(178)
+    rad_m178 = np.radians(-178)
 
-    assert np.allclose(calc_x_factor(slx, sly, srx, sry, hlx2, hly2, hrx2, hry2), [90.0])
+    hlx, hly = np.array([0.0, 0.0]), np.array([0.0, 0.0])
+    hrx = np.array([np.cos(rad_178), np.cos(rad_m178)])
+    hry = np.array([np.sin(rad_178), np.sin(rad_m178)])
+
+    x_factor = calc_x_factor(slx, sly, srx, sry, hlx, hly, hrx, hry)
+
+    # Vérification : Continuité parfaite !
+    assert np.allclose(x_factor[0], 178.0)
+    assert np.allclose(x_factor[1], 182.0)  # Et non pas -178.0 !

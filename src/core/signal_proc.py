@@ -89,10 +89,18 @@ def butter_lowpass_filtfilt_1d(
 
 
 def _filter_segment(arr: np.ndarray, i0: int, i1: int, b, a) -> None:
+    """Filtre un segment de données valide. Ne fait rien si le segment est trop court."""
     seg = arr[i0 : i1 + 1]
-    # filtfilt nécessite une longueur minimale (dépend de l'ordre)
-    if seg.size < 3 * (max(len(a), len(b))):
+
+    # filtfilt nécessite une longueur minimale strictement supérieure au padlen
+    # padlen par défaut dans scipy = 3 * max(len(a), len(b))
+    padlen = 3 * max(len(a), len(b))
+
+    if seg.size <= padlen:
+        # DoD Manager : "si segment < padlen -> no filter, pas de crash"
+        # On laisse les données telles quelles (brutes ou splinées)
         return
+
     arr[i0 : i1 + 1] = filtfilt(b, a, seg).astype(np.float32)
 
 
